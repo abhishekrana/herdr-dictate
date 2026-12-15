@@ -16,9 +16,9 @@ Give the agent the skill's address, so it reads the steps rather than guessing t
 
 > Install herdr-dictate by following https://raw.githubusercontent.com/abhishekrana/herdr-dictate/main/skills/herdr-dictate/SKILL.md
 
-It follows [`skills/herdr-dictate/SKILL.md`](../skills/herdr-dictate/SKILL.md): it installs the plugin, binds the keys, fetches
-the model, and works through `doctor`'s report until the model runs on your GPU. It asks before it writes Herdr's
-config or runs anything with `sudo`, and offers a [desktop key](usage.md#desktop-key) only if you want one.
+It follows [`skills/herdr-dictate/SKILL.md`](../skills/herdr-dictate/SKILL.md): it installs the plugin, binds the keys,
+fetches the model, and works through `doctor`'s report until the model runs on your GPU. It asks before it writes
+Herdr's config or runs anything with `sudo`, and offers a [desktop key](usage.md#desktop-key) only if you want one.
 
 To keep the skill around for later updates and fixes:
 
@@ -33,17 +33,17 @@ herdr plugin install abhishekrana/herdr-dictate
 herdr plugin pane open --plugin abhishekrana.dictate --entrypoint setup
 ```
 
-`setup` runs in a Herdr pane. Herdr plugins cannot register their own keys, so it offers to add them to Herdr's `config.toml`: `prefix+v`
-dictates, `prefix+shift+v` dictates and submits, `prefix+alt+v` turns live typing on or off. It backs the file up and
-appends rather than rewriting, so comments survive. It then downloads the model, so the first dictation does not wait
-for it, and ends with `doctor`'s report: the microphone, the model, and whether it runs on the GPU. Follow the `->` line
-under anything that is not `ok`.
+`setup` runs in a Herdr pane. Herdr plugins cannot register their own keys, so it offers to add them to Herdr's
+`config.toml`: `prefix+v` dictates, `prefix+shift+v` dictates and submits, `prefix+alt+v` turns live typing on or off.
+It backs the file up and appends rather than rewriting, so comments survive. It then downloads the model, so the first
+dictation does not wait for it, and ends with `doctor`'s report: the microphone, the model, and whether it runs on the
+GPU. Follow the `->` line under anything that is not `ok`.
 
 ## Which build you get
 
 The install downloads a prebuilt binary when one fits: the GPU build, for an x86-64 CPU from 2013 on (AVX2) with the
-Vulkan loader installed. Otherwise it compiles, with GPU support when the Vulkan headers, SPIRV-Headers and `glslc` are there. Either way it says
-which it did and why.
+Vulkan loader installed. Otherwise it compiles, with GPU support when the Vulkan headers, SPIRV-Headers and `glslc`
+are there. `doctor`'s `engine.device` line then says whether the model runs on the GPU.
 
 One Vulkan build serves AMD, Intel and NVIDIA GPUs, integrated ones included, and falls back to the CPU when there is
 no GPU. The GPU is several times faster, so `doctor`'s `engine.device` line warns when you have one the model cannot

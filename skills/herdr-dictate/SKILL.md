@@ -53,9 +53,9 @@ show its confirmation preview.
 herdr plugin install --yes abhishekrana/herdr-dictate
 ```
 
-Its output says which build it installed and why: the prebuilt GPU build, or a compile with or without GPU support.
-If the compile fails, the plugin is not installed, so fetch its dependency script, show it to the user, and on Debian
-or Ubuntu ask to run it:
+Herdr keeps the build's own output to itself, so which build was installed shows later, in `doctor`'s `engine.device`.
+If the compile fails, the plugin is not installed, so fetch its dependency script, show it to the user, and on Debian or
+Ubuntu ask to run it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/abhishekrana/herdr-dictate/main/scripts/install-deps.sh -o /tmp/herdr-dictate-deps.sh
@@ -104,6 +104,8 @@ its remedy, stop and give the user that line.
 
 From an agent's shell these warnings are expected and need nothing:
 
+- Any whose remedy says it is expected outside Herdr, such as `herdr.socket`, `herdr.pane` and `plugin.registration`
+  when the agent's shell is not a Herdr pane.
 - `plugin.dirs`: `HERDR_PLUGIN_STATE_DIR unset`, which Herdr sets only for its own plugin invocations.
 - `model.server`: `not running`. The model server starts with the first dictation.
 - `config.bindings`, after the user declined the bindings in step 3.
@@ -119,7 +121,8 @@ dk="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_
 sh "$dk" copilot    # or the key they named: sh "$dk" F9
 ```
 
-- Exit 0: bound, or that key already runs dictation through an existing shortcut, which the output names.
+- Exit 0: bound, or that key already runs dictation through an existing shortcut, which the output names. `copilot`
+  binds two entries, one for each name the system may give the key.
 - Exit 1: another shortcut holds that key, and the output names it. Ask for another key; leave the user's shortcut
   alone unless they ask to remove it.
 - Exit 2: the desktop is not GNOME and nothing was written. Give the user the printed command to bind in their

@@ -19,8 +19,11 @@ fn chip_remedy() -> String {
     let exe = std::env::current_exe()
         .map(|path| path.display().to_string())
         .unwrap_or_else(|_| "herdr-dictate".into());
+    let config = config::config_path()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|_| "~/.config/herdr/config.toml".into());
     format!(
-        r#"add under [ui] in ~/.config/herdr/config.toml: tab_bar_right = [{{ type = "command", command = "{exe} status", interval_seconds = 1 }}]"#
+        r#"add under [ui] in {config}: tab_bar_right = [{{ type = "command", command = "{exe} status", interval_seconds = 1 }}]"#
     )
 }
 
