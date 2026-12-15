@@ -1,6 +1,6 @@
 ---
 name: herdr-dictate
-description: Installs, sets up, updates, troubleshoots and removes herdr-dictate, the Herdr plugin for local speech-to-text dictation into the focused pane. Use when the user asks to install, set up, update, check, fix or uninstall dictation, voice input or speech-to-text in Herdr, or points at the abhishekrana/herdr-dictate repository.
+description: Installs, sets up, updates, troubleshoots and removes herdr-dictate, the Herdr plugin for local speech-to-text dictation into the focused pane, choosing the fastest build the machine supports. Use when the user asks to install, set up, update, check, fix or uninstall dictation, voice input or speech-to-text in Herdr, or points at the abhishekrana/herdr-dictate repository.
 license: MIT
 compatibility: Linux with Herdr 0.9.0 or later (0.9.4 or later to update), git, and a microphone.
 ---
@@ -8,15 +8,16 @@ compatibility: Linux with Herdr 0.9.0 or later (0.9.4 or later to update), git, 
 # herdr-dictate
 
 A Herdr plugin, id `abhishekrana.dictate`: press a key, speak, and the words are typed into the focused pane. The model
-runs on this machine and audio never leaves it. Linux only.
+runs on this machine, on its GPU when it has one. Linux only.
+
+The plugin's own commands do the work and say what they did; this skill runs them in order and asks the user where they
+must decide. Two things always ask first, whatever step or remedy leads to them: anything run with `sudo`, and any
+change to Herdr's `config.toml`. A link such as `github.com/abhishekrana/herdr-dictate` is the source
+`abhishekrana/herdr-dictate`.
 
 Once installed, the plugin's binary is `$bin`, found by the line that opens each block below. Shell variables do not
 carry over between separate commands, so keep that line with every command that uses `$bin`; it also finds the new
-directory an update installs into.
-
-Two writes always ask the user first, whatever step or `doctor` remedy leads to them: anything run with `sudo`, and any
-change to Herdr's `config.toml`. A link such as `github.com/abhishekrana/herdr-dictate` is the source
-`abhishekrana/herdr-dictate`.
+directory an update or reinstall puts it in.
 
 ## Install
 
@@ -25,10 +26,9 @@ Copy this checklist and work through it in order:
 ```
 - [ ] 1. Preconditions
 - [ ] 2. Install the plugin
-- [ ] 3. Bind the keys (asks the user)
-- [ ] 4. Fetch the model
-- [ ] 5. Verify with doctor
-- [ ] 6. Hand over
+- [ ] 3. Set up: keys, model, checks (asks the user)
+- [ ] 4. Apply doctor's remedies until the model runs on the GPU
+- [ ] 5. Hand over
 ```
 
 **1. Preconditions.** Stop at the first that fails and tell the user why.
@@ -46,68 +46,61 @@ show its confirmation preview.
 herdr plugin install --yes abhishekrana/herdr-dictate
 ```
 
-It downloads the release build when one fits the machine, and compiles otherwise. A missing Vulkan is not an error:
-the build quietly falls back to the CPU. When the compile fails for a missing tool or header, show the user what is
-needed and ask before installing it. On Debian and Ubuntu:
+Its output says which build it installed and why: the prebuilt GPU build, or a compile with or without GPU support.
+If the compile fails, the plugin is not installed, so fetch its dependency script, show it to the user, and on Debian
+or Ubuntu ask to run it:
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y --no-install-recommends \
-    build-essential cmake pkg-config libasound2-dev libvulkan-dev glslc spirv-headers
+curl -fsSL https://raw.githubusercontent.com/abhishekrana/herdr-dictate/main/scripts/install-deps.sh -o /tmp/herdr-dictate-deps.sh
+sh /tmp/herdr-dictate-deps.sh
 ```
 
-`libasound2-dev` is the microphone and is required. The last three are the GPU build: optional, but without them
-transcription runs about eight times slower, so offer them with the rest. A missing `cargo` needs Rust 1.88 or newer
-from https://rustup.rs. Then run the install command again.
+It installs the build tools and, on an AMD or Intel GPU, Mesa's Vulkan driver. On another distribution, read the
+package list in that script and ask to install the distribution's equivalents, for example with `dnf` on Fedora. A
+missing `cargo` needs Rust 1.88 or newer from https://rustup.rs, which is the user's to install. Then run the install
+command again. A compile works on any x86-64 CPU, including one too old for the prebuilt build.
 
-**3. Bind the keys.** Herdr plugins cannot register keys, so the plugin appends three bindings to the user's Herdr
-`config.toml`: `prefix+v` dictates, `prefix+shift+v` dictates and presses Enter, `prefix+alt+v` turns live typing on
-or off. Show them first:
+**3. Set up.** Herdr plugins cannot register keys, so `setup` appends three bindings to Herdr's `config.toml`:
+`prefix+v` dictates, `prefix+shift+v` dictates and presses Enter, `prefix+alt+v` turns live typing on or off. Show them:
 
 ```sh
 bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
 "$bin" setup --print
 ```
 
-Show the user that output and ask before writing it. On a yes:
+Show the user that output and ask before writing it. On a yes, `setup --apply` writes the bindings, downloads the model
+(about 740 MB, verified by SHA-256) and ends with `doctor`'s report:
 
 ```sh
 bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
 "$bin" setup --apply
 ```
 
-It backs the file up, appends without rewriting, refuses to write invalid TOML, and reloads Herdr's config. A key the
-user already uses elsewhere is theirs to choose: edit the `key` line it appended.
+On a no, run `"$bin" fetch` and `"$bin" doctor` instead, so the model is still in place.
 
-**4. Fetch the model.** About 740 MB, downloaded either way: now, or by the first key press, which would then wait for
-it. No need to ask.
+**4. Apply doctor's remedies.** One line per check: `ok`, `warn` or `FAIL`, a detail, and on a problem a `->` line with
+the fix. Apply each fix that is not `ok`, asking where it needs `sudo`, then run `"$bin" doctor` again. Reading the
+remedies:
 
-```sh
-bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
-"$bin" fetch
-```
+- `herdr-dictate` is `$bin`.
+- A package to install goes through the system's package manager: `sudo apt-get install -y <package>` on Debian and
+  Ubuntu, `sudo dnf install -y <package>` on Fedora.
+- "Reinstall the plugin" means `herdr plugin uninstall abhishekrana.dictate`, then step 2. The key bindings and the
+  model survive it, so step 3 is not repeated: run `"$bin" serve-stop` and `"$bin" doctor`.
+- The NVIDIA driver is the user's to install, since which one fits depends on the card: tell them, and stop there.
 
-It verifies the download's SHA-256 and prints the model's path. A second run downloads nothing.
+Done when no `FAIL` remains and `engine.device` reads `GPU: …`, or `CPU: no GPU found` on a machine without one. A
+`CPU` result on a machine with a GPU is not done, since that GPU is several times faster; if it still reads `CPU` after
+its remedy, stop and give the user that line.
 
-**5. Verify.**
-
-```sh
-bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
-"$bin" doctor
-```
-
-One line per check: `ok`, `warn` or `FAIL`, a detail, and on a problem a `->` line with the remedy. Its remedies name
-the binary `herdr-dictate`, which is `$bin`; `herdr-dictate setup` is step 3. Fix every `FAIL` and run it again; it
-exits non-zero while any remain. From an agent's shell these warnings are expected and need nothing:
+From an agent's shell these warnings are expected and need nothing:
 
 - `plugin.dirs`: `HERDR_PLUGIN_STATE_DIR unset`, which Herdr sets only for its own plugin invocations.
 - `model.server`: `not running`. The model server starts with the first dictation.
+- `config.bindings`, after the user declined the bindings in step 3.
 
-`audio.level` listens for a moment. If it reports a room louder than the speech threshold, a recording never ends on
-silence: raise `threshold` under `[silence]` in `config.toml` in `herdr plugin config-dir abhishekrana.dictate`.
-
-**6. Hand over.** An agent cannot speak into the microphone, so the user makes the first dictation: tell them the keys
-from step 3. A couple of seconds of silence also ends a recording.
+**5. Hand over.** An agent cannot speak into the microphone, so the user makes the first dictation: tell them the keys
+from step 3, and that a couple of seconds of silence also ends a recording.
 
 ## Update
 
@@ -120,13 +113,13 @@ bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin
 "$bin" serve-stop; "$bin" doctor
 ```
 
-`serve-stop` ends the resident model server, which otherwise keeps the old binary until it idles out; the next
-dictation starts the new one. An update that compiles can fail like an install: handle it as in step 2. A `doctor`
-warning that a binding is unbound means a newer release added a key: that is step 3.
+`serve-stop` ends the resident model server, which otherwise keeps the old binary until it idles out. An update that
+compiles can fail like an install: install the dependencies as in step 2, then run the update again. Then apply
+`doctor`'s remedies as in step 4; an unbound key means a newer release added one, which is step 3.
 
 ## Troubleshoot
 
-Start with `doctor`, run as in step 5, then the log of every invocation Herdr made, with exit status and stderr:
+Start with `doctor`, run as in step 4, then the log of every invocation Herdr made, with exit status and stderr:
 
 ```sh
 herdr plugin log list --plugin abhishekrana.dictate
@@ -137,14 +130,15 @@ The state directory is `${XDG_STATE_HOME:-$HOME/.local/state}/herdr/plugins/abhi
 | symptom                             | where to look                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------- |
 | the key does nothing                | `config.bindings` in doctor; no log entry means Herdr never ran it        |
-| recording never stops on its own    | `audio.level` in doctor: raise `threshold`                                |
+| slow transcription                  | `engine.device` in doctor                                                 |
+| recording never stops on its own    | `audio.level` in doctor: raise `threshold` under `[silence]`              |
 | `no speech` in the log              | `loudest` under `threshold`: a quiet or wrong microphone, `audio.device`  |
 | words went missing                  | `undelivered.txt` in the state directory                                  |
 | a saved machine's pane gets nothing | the `remote.*` checks; `ssh -o BatchMode=yes <host> true` must not prompt |
 | the model server misbehaves         | `server.log` in the state directory                                       |
 
-`HERDR_DICTATE_LOG=debug` before `"$bin"` raises the log level of a command run by hand. At the default level the log
-never carries a transcript.
+The plugin's settings are `config.toml` in `herdr plugin config-dir abhishekrana.dictate`. `HERDR_DICTATE_LOG=debug`
+before `"$bin"` raises the log level of a command run by hand; at the default level the log never carries a transcript.
 
 ## Uninstall
 

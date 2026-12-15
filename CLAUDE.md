@@ -24,7 +24,7 @@ reported as skipped rather than failing. `SKIP_DOCKER=1` skips the container ste
 the manifests change.
 
 ```sh
-scripts/install-deps.sh        # build deps, Debian/Ubuntu
+scripts/install-deps.sh        # build deps, and Mesa's Vulkan driver on an AMD or Intel GPU; Debian/Ubuntu
 scripts/install-dev-tools.sh   # cargo-deny, git-cliff, MSRV toolchain; pinned in scripts/versions.env
 ```
 
@@ -97,7 +97,8 @@ daemon; the only long-lived process is the optional model server.
 - `config` + `setup` — Herdr plugins cannot register their own keys, so `setup` appends them to the user's
   `config.toml`. It **appends text rather than re-serialising** (a round-trip would drop comments and ordering), backs
   up, writes atomically, refuses invalid TOML, and matches by action so a rebound key is not offered twice.
-  `config::BINDINGS` is the single source of truth.
+  `config::BINDINGS` is the single source of truth. Unless printing, it then fetches the model and runs `doctor`, so
+  the setup pane - and `setup --apply` for an agent - takes an install to ready in one command.
 - `settings` — the plugin's own `config.toml`. Every section is `#[serde(default, deny_unknown_fields)]`, so a missing
   file is all defaults and a misspelt key is an error rather than silence.
 - `session` — the state file behind the two-invocation toggle. Written whole via temp + rename, and `peek` never
@@ -110,6 +111,8 @@ daemon; the only long-lived process is the optional model server.
   line names neither. Watchers re-read the state files once a second, which covers a recorder that died and
   `remote.json`.
 - `doctor` — one named `Check` per thing that can break, each with a remedy; exits non-zero on any `Fail`.
+  `engine.device` compares the GPUs the kernel lists with the devices transcribe.cpp can compute on, so an unused GPU
+  is a warning naming the missing driver or the CPU-only build.
 
 ### Environment contract
 

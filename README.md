@@ -33,10 +33,14 @@ herdr plugin pane open --plugin abhishekrana.dictate --entrypoint setup
 ```
 
 Herdr plugins cannot register their own keys, so `setup` offers to add them: `prefix+v` dictates,
-`prefix+shift+v` dictates and submits, `prefix+alt+v` turns live typing on or off. It backs up `config.toml` and appends rather than rewriting,
-so comments survive.
+`prefix+shift+v` dictates and submits, `prefix+alt+v` turns live typing on or off. It backs up `config.toml` and
+appends rather than rewriting, so comments survive. It then downloads the model, so the first dictation does not wait
+for it, and ends with `doctor`'s report: the microphone, the model, and whether it runs on the GPU.
 
-Installing downloads a prebuilt binary when one fits this machine, and compiles otherwise.
+Installing downloads a prebuilt binary when one fits this machine: the GPU build, on an x86-64 CPU from 2013 on with
+the Vulkan loader installed. Otherwise it compiles, with GPU support when the Vulkan headers are there; it says which
+it did and why. On Debian and Ubuntu, `scripts/install-deps.sh` installs everything the fastest build needs, Mesa's
+Vulkan driver included on an AMD or Intel GPU.
 
 A coding agent can do all of this: ask it to install the Herdr plugin `abhishekrana/herdr-dictate`. Agents follow
 [`skills/herdr-dictate/SKILL.md`](skills/herdr-dictate/SKILL.md), which installs the plugin, binds the keys, fetches
@@ -61,6 +65,7 @@ running model server keeps the old binary until it idles out.
 | ALSA headers | `libasound2-dev` | the microphone |
 | Vulkan headers and loader, `glslc` | `libvulkan-dev`, `glslc` | the GPU build |
 | SPIRV-Headers | `spirv-headers` | the GPU build |
+| a Vulkan driver for the GPU | `mesa-vulkan-drivers` for AMD and Intel; NVIDIA's own driver | running on the GPU |
 | OpenBLAS, optional | `libopenblas-dev` | the CPU decoder; linked when present |
 
 Without the three GPU rows the build runs on the CPU only. OpenBLAS made no measurable difference to
