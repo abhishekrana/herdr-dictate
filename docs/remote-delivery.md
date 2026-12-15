@@ -83,7 +83,8 @@ Two details the remote half depends on:
   the default one. `herdr --session <name>` selects it, so every remote call carries that flag. A name with no server
   behind it reports `server_not_running` rather than answering for the wrong session.
 - **The remote binary needs an absolute path.** It commonly lives under the user's home, which a non-interactive
-  shell does not have on PATH, so a bare `herdr` fails. Resolve the path once at setup and store it per machine.
+  shell does not have on PATH, so a bare `herdr` fails. The resolve looks in the usual places each time, and
+  `[remote.machines."<id>"] herdr` names it where they miss.
 
 With no machine selected, this collapses to the existing local path.
 
@@ -109,7 +110,8 @@ hands the result to the remote login shell, whose rules differ.
 
 The recording indicator is a pane label with a TTL, refreshed for the duration of the recording, so a remote target
 means a round trip every few seconds while the user speaks. Set it on the remote pane, best effort. Failures are
-logged at debug and swallowed, as for any other nicety; recording never blocks on it.
+logged as warnings and swallowed, since a dictation that shows nothing reads as a dead key; recording never blocks on
+it.
 
 ## Failure handling
 
@@ -136,28 +138,31 @@ Herdr's own, rather than a new set:
 ```
 -T -o BatchMode=yes -o NumberOfPasswordPrompts=0 -o StrictHostKeyChecking=yes
 -o ConnectTimeout=10 -o ConnectionAttempts=1 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
--S <control-path> -o ControlMaster=auto -o ControlPersist=yes
+-S <control-path> -o ControlMaster=auto -o ControlPersist=<control_persist_secs>
 ```
+
+`control_persist_secs` is 300 by default; 0 turns sharing off.
 
 Non-interactive key auth is a precondition; a passphrased key needs an agent.
 
 ## Doctor
 
-- A selected machine resolves, and its target parses as an SSH destination.
-- `ssh -o BatchMode=yes <target> true` succeeds without a prompt.
-- The remote Herdr binary resolves to an absolute path.
-- The profile's session exists on the remote and its socket path resolves.
-- Client and remote report compatible protocol generations.
+- `remote.machine`: which machine is selected, if any.
+- `remote.ssh`: `ssh -o BatchMode=yes <target> true` succeeds without a prompt.
+- `remote.herdr`: the remote Herdr binary resolves to an absolute path.
+- `remote.session`: the pane a dictation would land in, and whether an agent holds it.
+- `remote.control`: the shared ssh connection is usable.
 
 ## Non-goals
 
 Standalone `herdr --remote`, where plugin actions come from the remote server, which has no copy of this plugin.
 Saved machines are the supported topology.
 
-Streaming partial transcripts. Delivery is one message per utterance; if that changes, the transport is one seam.
+Words still being decoded. Live typing delivers each chunk once it is transcribed, one message per chunk; finer
+streaming would change only the transport.
 
 ## Accepted trade-off
 
 Focus is per-server, not per-client. With two clients attached to one remote session, the last to focus wins, and
-`focused_pane_id` may name a pane another client is driving. Targeting agent panes by name sidesteps this; plain
-shells have no equivalent, and last-focus-wins is accepted for them.
+`focused_pane_id` may name a pane another client is driving. Agent panes and shells alike are targeted by pane id, so
+last-focus-wins is accepted for both.

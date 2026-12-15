@@ -28,13 +28,13 @@ enabled = true               # type at each pause; false types the whole dictati
 
 ## Models
 
-Models download on first use, or with `herdr-dictate fetch`, and are checked against a known hash. The default,
-`parakeet-ultra`, is 706 MB: [Moondream's post-trained Parakeet](https://huggingface.co/moondream/parakeet-ultra)
+Models download during setup, or on first use, and are checked against a known hash. The default, `parakeet-ultra`,
+is 740 MB: [Moondream's post-trained Parakeet](https://huggingface.co/moondream/parakeet-ultra)
 (CC-BY-4.0), in [the Q8_0 GGUF build](https://huggingface.co/handy-computer/parakeet-ultra-gguf). Its wait after you
 stop talking grows with what you said: on an integrated GPU a short command came back in about 0.2 s and a sentence in
 0.4 s, where `small.en-q8_0` took about a second either way. On silence and noise it writes nothing.
 
-The Whisper models take a `prompt` that biases their vocabulary. `small.en-q8_0` is 252 MB; `tiny.en` is 74 MB and
+The Whisper models take a `prompt` that biases their vocabulary. `small.en-q8_0` is 264 MB; `tiny.en` is 78 MB and
 noticeably worse. A `q8_0` model is a compressed build of the same size class: half the download, faster, and no
 accuracy difference observed.
 
@@ -51,9 +51,10 @@ With their defaults:
 
 ```toml
 [engine]
+kind = "bundled"             # transcribe.cpp, compiled in; the only engine
 language = "en"              # or "auto" to detect it
 threads = 0                  # CPU threads; 0 lets transcribe.cpp choose, at most 8
-prompt = "Terms: worktree, kubectl, herdr."   # Whisper models only; biases the vocabulary
+# prompt = "Terms: worktree, kubectl, herdr."   # Whisper models only, biasing the vocabulary; no default
 replace = []                 # the same entries as [[engine.replace]] above; use one form, not both
 
 [engine.model]
@@ -85,7 +86,11 @@ transcribing = "◌ dictate"
 
 [remote]                     # dictating to the machine selected in Herdr's sidebar
 enabled = true
+ssh = "ssh"                  # the local ssh client
+herdr = ""                   # the local herdr binary; empty finds it
+connect_timeout_secs = 10
 control_persist_secs = 300   # how long a shared ssh connection outlives its last use; 0 to reconnect every time
+timeout_secs = 20            # the longest one remote call may take, for a host that accepts and stalls
 
 [remote.machines."<id or label from herdr machine list>"]
 herdr = "/abs/path/to/herdr" # only when that machine keeps herdr somewhere discovery misses

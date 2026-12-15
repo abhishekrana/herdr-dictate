@@ -39,8 +39,8 @@ Any of them runs from a shell too: `herdr plugin action invoke abhishekrana.dict
 ## Desktop key
 
 Herdr's keys work while Herdr has focus. A desktop-wide key starts and stops a dictation whichever window has focus,
-and submits the words once they land. `scripts/desktop-key.sh`, in the plugin's directory (`herdr plugin list
---plugin abhishekrana.dictate` shows it), binds one on GNOME. Nothing is bound until you name the key: `copilot` for
+and submits the words once they land. `scripts/desktop-key.sh`, in [the plugin's
+directory](install.md#the-plugins-own-commands), binds one on GNOME. Nothing is bound until you name the key: `copilot` for
 the Copilot key, or any key in GNOME's notation:
 
 ```sh

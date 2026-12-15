@@ -12,7 +12,13 @@ runs on this machine, on its GPU when it has one. Linux only.
 
 The plugin's own commands do the work and say what they did; this skill runs them in order and asks the user where they
 must decide. Two things always ask first, whatever step or remedy leads to them: anything run with `sudo`, and any
-change to Herdr's `config.toml`. A link such as `github.com/abhishekrana/herdr-dictate` is the source
+change to Herdr's `config.toml`.
+
+An agent's shell has no terminal, so `sudo` cannot ask for a password. After the user agrees, check `sudo -n true`: if
+it succeeds, run the command; if not, give the user the exact command to run themselves (in Claude Code, typed as
+`! <command>`) and carry on once they say it is done.
+
+A link such as `github.com/abhishekrana/herdr-dictate` is the source
 `abhishekrana/herdr-dictate`.
 
 Once installed, the plugin's binary is `$bin`, found by the line that opens each block below. Shell variables do not
@@ -70,14 +76,16 @@ bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin
 ```
 
 Show the user that output and ask before writing it. On a yes, `setup --apply` writes the bindings, downloads the model
-(about 740 MB, verified by SHA-256) and ends with `doctor`'s report:
+(about 740 MB, verified by SHA-256) and ends with `doctor`'s report. The download can take minutes, so give the
+command a timeout of 15 minutes or more; an interrupted download leaves only a `.part` file and starts again cleanly.
 
 ```sh
 bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
 "$bin" setup --apply
 ```
 
-On a no, run `"$bin" fetch` and `"$bin" doctor` instead, so the model is still in place.
+On a no, run `"$bin" fetch` and `"$bin" doctor` instead, so the model is still in place. If `setup` prints `Not
+reloaded`, run `herdr server reload-config` so the new keys take effect.
 
 **4. Apply doctor's remedies.** One line per check: `ok`, `warn` or `FAIL`, a detail, and on a problem a `->` line with
 the fix. Apply each fix that is not `ok`, asking where it needs `sudo`, then run `"$bin" doctor` again. Reading the
@@ -99,6 +107,7 @@ From an agent's shell these warnings are expected and need nothing:
 - `plugin.dirs`: `HERDR_PLUGIN_STATE_DIR unset`, which Herdr sets only for its own plugin invocations.
 - `model.server`: `not running`. The model server starts with the first dictation.
 - `config.bindings`, after the user declined the bindings in step 3.
+- `status.chip`: an optional tab bar chip. Its remedy edits Herdr's `config.toml`, so offer it rather than apply it.
 
 **5. Desktop key.** Herdr's keys work only while Herdr has focus. A desktop-wide key starts and stops a dictation from
 any window, and submits the words once they land. It changes the desktop's settings, so it is opt-in: ask whether the
@@ -129,7 +138,8 @@ key under that name: ask for another key, which replaces this one, or have the u
 > Custom Shortcuts and tell you its name. `sh "$dk" --status` shows what is bound, and `sh "$dk" --remove` undoes it.
 
 **6. Hand over.** An agent cannot speak into the microphone, so the user makes the first dictation: tell them the keys
-from steps 3 and 5, and that a couple of seconds of silence also ends a recording.
+from steps 3 and 5, and that a couple of seconds of silence also ends a recording. `prefix` is Herdr's prefix key:
+`prefix` under `[keys]` in Herdr's `config.toml`, `ctrl+b` when unset; tell them theirs.
 
 ## Update
 
@@ -172,10 +182,14 @@ before `"$bin"` raises the log level of a command run by hand; at the default le
 ## Uninstall
 
 ```sh
+dk="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/scripts/desktop-key.sh"
+sh "$dk" --remove
 bin="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/target/release/herdr-dictate"
 "$bin" serve-stop
 herdr plugin uninstall abhishekrana.dictate
 ```
+
+`--remove` undoes only a desktop key this skill bound, and does nothing when there is none.
 
 The key bindings stay in Herdr's `config.toml`, in the block headed `# Added by abhishekrana.dictate setup.` Ask
 before removing them, then run `herdr server reload-config`. Herdr keeps the plugin's config and state, the

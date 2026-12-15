@@ -529,7 +529,7 @@ fn model_server() -> Check {
         warn(
             "model.server",
             "not running",
-            "Started after the next dictation; the one before it loads the model itself.",
+            "The next dictation starts it.",
         )
     }
 }

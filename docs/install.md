@@ -4,6 +4,7 @@
 - [By hand](#by-hand)
 - [Which build you get](#which-build-you-get)
 - [Requirements for compiling](#requirements-for-compiling)
+- [The plugin's own commands](#the-plugins-own-commands)
 - [Updating](#updating)
 - [Uninstalling](#uninstalling)
 
@@ -32,7 +33,7 @@ herdr plugin install abhishekrana/herdr-dictate
 herdr plugin pane open --plugin abhishekrana.dictate --entrypoint setup
 ```
 
-Herdr plugins cannot register their own keys, so `setup` offers to add them to Herdr's `config.toml`: `prefix+v`
+`setup` runs in a Herdr pane. Herdr plugins cannot register their own keys, so it offers to add them to Herdr's `config.toml`: `prefix+v`
 dictates, `prefix+shift+v` dictates and submits, `prefix+alt+v` turns live typing on or off. It backs the file up and
 appends rather than rewriting, so comments survive. It then downloads the model, so the first dictation does not wait
 for it, and ends with `doctor`'s report: the microphone, the model, and whether it runs on the GPU. Follow the `->` line
@@ -41,13 +42,13 @@ under anything that is not `ok`.
 ## Which build you get
 
 The install downloads a prebuilt binary when one fits: the GPU build, for an x86-64 CPU from 2013 on (AVX2) with the
-Vulkan loader installed. Otherwise it compiles, with GPU support when the Vulkan headers are there. Either way it says
+Vulkan loader installed. Otherwise it compiles, with GPU support when the Vulkan headers, SPIRV-Headers and `glslc` are there. Either way it says
 which it did and why.
 
 One Vulkan build serves AMD, Intel and NVIDIA GPUs, integrated ones included, and falls back to the CPU when there is
 no GPU. The GPU is several times faster, so `doctor`'s `engine.device` line warns when you have one the model cannot
 use, and names the fix: usually a Vulkan driver (`mesa-vulkan-drivers` for AMD and Intel, NVIDIA's own driver for
-NVIDIA), then `herdr-dictate serve-stop`.
+NVIDIA), then `serve-stop` so the model reloads on the GPU.
 
 ## Requirements for compiling
 
@@ -67,6 +68,18 @@ included on an AMD or Intel GPU.
 Without the GPU rows the build runs on the CPU only. OpenBLAS made no measurable difference to dictation-length clips,
 on the GPU or the CPU, so the script leaves it out; install it yourself to try it.
 
+## The plugin's own commands
+
+`herdr-dictate` and its scripts live in the plugin's directory, not on `PATH`. This finds it:
+
+```sh
+root=$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)
+"$root/target/release/herdr-dictate" doctor        # or setup --print, fetch, serve-stop, watch, status
+"$root/scripts/desktop-key.sh" --status
+```
+
+Where these pages say `herdr-dictate`, that is `"$root/target/release/herdr-dictate"`.
+
 ## Updating
 
 ```sh
@@ -74,14 +87,18 @@ herdr plugin update abhishekrana.dictate
 ```
 
 Needs Herdr 0.9.4 or later. A running model server keeps the old binary until it idles out; `herdr-dictate
-serve-stop` ends it now, and the next dictation starts the new one.
+serve-stop` ends it now, and the next dictation starts the new one. Find `$root` again first: an update installs
+into a new directory.
 
 ## Uninstalling
 
+With `$root` found as [above](#the-plugins-own-commands):
+
 ```sh
+"$root/scripts/desktop-key.sh" --remove      # only if you bound a desktop key
+"$root/target/release/herdr-dictate" serve-stop
 herdr plugin uninstall abhishekrana.dictate
 ```
 
 The key bindings stay in Herdr's `config.toml`, in the block headed `# Added by abhishekrana.dictate setup.`, and the
-downloaded model stays in `~/.local/state/herdr/plugins/abhishekrana.dictate/models/`. A desktop key is undone with
-`scripts/desktop-key.sh --remove` before uninstalling.
+downloaded model stays in `~/.local/state/herdr/plugins/abhishekrana.dictate/models/`.

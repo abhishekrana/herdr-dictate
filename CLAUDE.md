@@ -46,8 +46,8 @@ stderr, which Herdr captures into `herdr plugin log list --plugin abhishekrana.d
 library, so each stage is testable without a terminal, a microphone or a running Herdr.
 
 **A dictation is two invocations of `toggle`.** The first latches the target - a pane, and the machine it belongs to
-when one is selected - writes `session::state_path()`, and records until SIGTERM or trailing silence. The second finds that state file and signals the first. Nothing is a
-daemon; the only long-lived process is the optional model server.
+when one is selected - writes `session::state_path()`, and records until SIGTERM or trailing silence. The second finds
+that state file and signals the first. Nothing is a daemon; the only long-lived process is the optional model server.
 
 - `context` — parses `HERDR_PLUGIN_CONTEXT_JSON`. The focused pane comes from Herdr and is **never recomputed**; it is
   latched at record start so words land where the user was looking. Absent context is not an error (a global hotkey
@@ -118,9 +118,10 @@ daemon; the only long-lived process is the optional model server.
 ### Environment contract
 
 Herdr injects `HERDR_SOCKET_PATH`, `HERDR_BIN_PATH`, `HERDR_PLUGIN_CONTEXT_JSON`, `HERDR_PANE_ID`,
-`HERDR_PLUGIN_CONFIG_DIR` and `HERDR_PLUGIN_STATE_DIR`. Every lookup treats empty as unset and falls back to the path Herdr would have given, so the
-binary stays runnable outside Herdr — the tab bar chip runs exactly that way. `HERDR_CONFIG_PATH` overrides the user
-config location. The model server's socket and the watchers' live under `XDG_RUNTIME_DIR`.
+`HERDR_PLUGIN_CONFIG_DIR` and `HERDR_PLUGIN_STATE_DIR`. Every lookup treats empty as unset and falls back to the path
+Herdr would have given, so the binary stays runnable outside Herdr — the tab bar chip runs exactly that way.
+`HERDR_CONFIG_PATH` overrides the user config location. The model server's socket and the watchers' live under
+`XDG_RUNTIME_DIR`.
 
 ## Rules
 
@@ -137,6 +138,8 @@ config location. The model server's socket and the watchers' live under `XDG_RUN
 - **Herdr colours nothing for a plugin.** A tab bar segment is text with no style, and the API exposes no colour
   anywhere, so the chip always takes the tab bar's own colour.
 
+`docs/` holds the user guides the README links to - install, usage, configuration, troubleshooting - and
+`remote-delivery.md`, the remote design as built; a new setting goes in `configuration.md`'s "Every setting".
 `skills/herdr-dictate/` is the Agent Skill a coding agent follows to install, update and troubleshoot the plugin; its
 commands are the user-facing CLI, so a renamed subcommand or flag is changed there too. `assets/` holds what the
 README embeds and `.github/` what GitHub reads; the tooling that produces
@@ -206,8 +209,8 @@ download by version.
 - Failures that cost only a nicety (an indicator, a reload, a server spawn) are logged and swallowed; only a lost
   transcript is an error. An indicator's are warnings, because a dictation that shows nothing reads as a dead key.
 - Tests are inline `#[cfg(test)] mod tests`. Do not add integration tests needing a microphone or a Herdr server.
-- Conventional Commits: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` reach `CHANGELOG.md`; `ci` and
-  `chore(release)` are filtered out.
+- Conventional Commits: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build` reach `CHANGELOG.md`, and other
+  `chore` commits as Maintenance; `ci` and `chore(release)` are filtered out.
 - `Cargo.toml` and `herdr-plugin.toml` both carry the version and CI fails if they disagree.
 - Three toolchain versions, deliberately distinct: `rust-version` in `Cargo.toml` is the floor users must have and is
   gated in CI; `RUST_VERSION` in `scripts/versions.env` is what lints run under, so a new clippy is adopted on
