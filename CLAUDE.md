@@ -133,7 +133,7 @@ config location. The model server's socket and the watchers' live under `XDG_RUN
   machine names, credentials — in code, comments, fixtures and commit messages alike. The git identity is repo-local;
   CI runs gitleaks over the tree and the full history.
 - **Build dependencies are user dependencies.** `herdr plugin install` compiles on the user's machine, so anything the
-  build needs belongs in the README's Requirements.
+  build needs belongs in the requirements table in `docs/install.md`.
 - **Herdr colours nothing for a plugin.** A tab bar segment is text with no style, and the API exposes no colour
   anywhere, so the chip always takes the tab bar's own colour.
 
