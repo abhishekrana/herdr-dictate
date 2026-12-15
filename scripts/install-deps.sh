@@ -23,9 +23,10 @@ case "$vendors" in
 *0x10de*) echo "NVIDIA GPU: its Vulkan support comes with the NVIDIA driver, which this script does not install" ;;
 esac
 
-$SUDO apt-get update
+# A mirror that drops a download now and then is common; retrying beats failing the install.
+$SUDO apt-get -o Acquire::Retries=3 update
 # shellcheck disable=SC2086 # an empty $gpu_driver must vanish, not become ''
-$SUDO apt-get install -y --no-install-recommends \
+$SUDO apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     build-essential \
     cmake \
     glslc \
