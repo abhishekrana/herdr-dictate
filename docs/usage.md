@@ -38,10 +38,10 @@ Any of them runs from a shell too: `herdr plugin action invoke abhishekrana.dict
 
 ## Desktop key
 
-Herdr's keys work while Herdr has focus. A desktop-wide key starts and stops a dictation whichever window has focus,
-and submits the words once they land. `scripts/desktop-key.sh`, in [the plugin's
-directory](install.md#the-plugins-own-commands), binds one on GNOME. Nothing is bound until you name the key: `copilot` for
-the Copilot key, or any key in GNOME's notation:
+Herdr's keys work while Herdr has focus. A desktop-wide key starts and stops a dictation whichever window has focus, and
+submits the words once they land. `scripts/desktop-key.sh`, in [the plugin's
+directory](install.md#the-plugins-own-commands), binds one on GNOME. Nothing is bound until you name the key: `copilot`
+for the Copilot key, or any key in GNOME's notation:
 
 ```sh
 scripts/desktop-key.sh copilot       # the Copilot key
@@ -66,14 +66,17 @@ Name `herdr` by its full path: a shortcut does not run with a login shell's `PAT
 ## Status chip
 
 `status` prints one chip for Herdr's tab bar, so the state shows in every workspace: `○` idle, `●` recording, `◌`
-while the model runs. `doctor` prints the line to paste:
+while the model runs. `doctor` prints the line to paste, with your home directory in the path:
 
 ```toml
 # ~/.config/herdr/config.toml, under [ui]
 tab_bar_right = [
-  { type = "command", command = "/path/to/herdr-dictate status", interval_seconds = 1 },
+  { type = "command", command = "/home/you/.local/state/herdr/plugins/abhishekrana.dictate/herdr-dictate status", interval_seconds = 1 },
 ]
 ```
+
+That path is a link the plugin keeps pointed at the binary Herdr runs, so the chip keeps working through updates; the
+binary's own path changes with each one. `doctor` warns when the chip names a path an update would remove.
 
 ## Watching from elsewhere
 

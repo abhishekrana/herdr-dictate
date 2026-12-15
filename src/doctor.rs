@@ -11,19 +11,17 @@ use crate::context::Context;
 use crate::ipc::Client;
 use crate::model::{self, Source};
 use crate::settings::Settings;
-use crate::{PLUGIN_ID, capture, config, live, server};
+use crate::{PLUGIN_ID, capture, config, link, live, server};
 
-/// The entry to add to Herdr's own config, naming this binary by its real path:
-/// the plugin is not on PATH.
-fn chip_remedy() -> String {
-    let exe = std::env::current_exe()
-        .map(|path| path.display().to_string())
-        .unwrap_or_else(|_| "herdr-dictate".into());
+/// The entry to add to Herdr's own config. It names the command link, which
+/// follows the plugin through updates; the binary's own path changes with each.
+fn chip_remedy(link: &Path) -> String {
+    let link = link.display();
     let config = config::config_path()
         .map(|path| path.display().to_string())
         .unwrap_or_else(|_| "~/.config/herdr/config.toml".into());
     format!(
-        r#"add under [ui] in {config}: tab_bar_right = [{{ type = "command", command = "{exe} status", interval_seconds = 1 }}]"#
+        r#"add under [ui] in {config}: tab_bar_right = [{{ type = "command", command = "{link} status", interval_seconds = 1 }}]"#
     )
 }
 
@@ -264,6 +262,7 @@ fn registration() -> Check {
 /// The tab-bar chip, which the user adds to Herdr's own config.
 fn status_chip() -> Check {
     let name = "status.chip";
+    let link = link::path().unwrap_or_default();
     let Ok(path) = config::config_path() else {
         return warn(name, "no Herdr config path", "set HOME");
     };
@@ -271,14 +270,58 @@ fn status_chip() -> Check {
         return warn(
             name,
             format!("{} is unreadable", path.display()),
-            chip_remedy(),
+            chip_remedy(&link),
         );
     };
-    if text.contains("herdr-dictate status") {
-        ok(name, "configured in tab_bar_right")
+    chip_check(&text, &link, Path::exists)
+}
+
+/// Judges the chip's command in Herdr's config `text`. A path inside Herdr's
+/// plugin directory names one installed version, which the next update removes;
+/// `exists` is the filesystem, passed in so this stays testable.
+fn chip_check(text: &str, link: &Path, exists: impl Fn(&Path) -> bool) -> Check {
+    let name = "status.chip";
+    let Some(binary) = chip_binary(text) else {
+        return warn(name, "not in tab_bar_right", chip_remedy(link));
+    };
+    let binary = Path::new(binary);
+    if binary == link {
+        ok(
+            name,
+            "configured in tab_bar_right, through the command link",
+        )
+    } else if !exists(binary) {
+        warn(
+            name,
+            format!("the chip runs {}, which does not exist", binary.display()),
+            chip_remedy(link),
+        )
+    } else if binary.to_string_lossy().contains("/herdr/plugins/") {
+        warn(
+            name,
+            format!(
+                "the chip runs {}, which the next update removes",
+                binary.display()
+            ),
+            chip_remedy(link),
+        )
     } else {
-        warn(name, "not in tab_bar_right", chip_remedy())
+        ok(
+            name,
+            format!("configured in tab_bar_right, running {}", binary.display()),
+        )
     }
+}
+
+/// The binary in a `"<binary> status"` command, read back to the quote or space
+/// before it.
+fn chip_binary(text: &str) -> Option<&str> {
+    const COMMAND: &str = "herdr-dictate status";
+    let at = text.find(COMMAND)? + COMMAND.len() - " status".len();
+    let start = text[..at]
+        .rfind(|c: char| c == '"' || c == '\'' || c.is_whitespace())
+        .map_or(0, |i| i + 1);
+    Some(&text[start..at])
 }
 
 /// The most severe status present.
@@ -638,6 +681,56 @@ mod tests {
             sha256: "00".into(),
             cached_as: cached_as.to_path_buf(),
         })
+    }
+
+    fn chip(command: &str) -> String {
+        format!(
+            "[ui]\ntab_bar_right = [\n  {{ type = \"command\", command = \"{command}\", interval_seconds = 1 }},\n]\n"
+        )
+    }
+
+    #[test]
+    fn a_chip_through_the_link_passes() {
+        let link = Path::new("/s/herdr/plugins/abhishekrana.dictate/herdr-dictate");
+        let text = chip("/s/herdr/plugins/abhishekrana.dictate/herdr-dictate status");
+        assert_eq!(chip_check(&text, link, |_| true).status, Status::Ok);
+    }
+
+    #[test]
+    fn a_chip_on_one_installed_version_warns_that_an_update_breaks_it() {
+        let link = Path::new("/s/link/herdr-dictate");
+        let text = chip(
+            "/c/herdr/plugins/github-installations/x/1-0/checkout/target/release/herdr-dictate status",
+        );
+        let check = chip_check(&text, link, |_| true);
+        assert_eq!(check.status, Status::Warn);
+        assert!(check.detail.contains("next update"));
+        assert!(check.remedy.contains("/s/link/herdr-dictate status"));
+    }
+
+    #[test]
+    fn a_chip_on_a_missing_binary_warns() {
+        let text = chip("/gone/herdr-dictate status");
+        let check = chip_check(&text, Path::new("/s/link/herdr-dictate"), |_| false);
+        assert_eq!(check.status, Status::Warn);
+        assert!(check.detail.contains("does not exist"));
+    }
+
+    #[test]
+    fn a_chip_on_a_build_of_ones_own_passes() {
+        let text = chip("/home/u/src/herdr-dictate/target/release/herdr-dictate status");
+        assert_eq!(
+            chip_check(&text, Path::new("/s/link/herdr-dictate"), |_| true).status,
+            Status::Ok
+        );
+    }
+
+    #[test]
+    fn no_chip_warns() {
+        assert_eq!(
+            chip_check("[ui]\n", Path::new("/s/l"), |_| true).status,
+            Status::Warn
+        );
     }
 
     #[test]

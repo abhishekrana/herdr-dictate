@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
 use herdr_dictate::{
-    capture, config, context::Context, doctor, engine, indicator::Indicator, ipc::Client, live,
-    model, server, session, session::MachineRef, session::Phase, session::Session,
+    capture, config, context::Context, doctor, engine, indicator::Indicator, ipc::Client, link,
+    live, model, server, session, session::MachineRef, session::Phase, session::Session,
     settings::Settings, setup, sink, sink::Delivery, sink::Sink, watch,
 };
 
@@ -106,7 +106,9 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<ExitCode> {
-    match Cli::parse().command {
+    let command = Cli::parse().command;
+    link::refresh();
+    match command {
         Command::Toggle { submit, from_wav } => {
             let source = from_wav.map_or(capture::Source::Microphone, capture::Source::Wav);
             toggle(submit, &source)

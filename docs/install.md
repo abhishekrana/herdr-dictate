@@ -78,7 +78,9 @@ root=$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin
 "$root/scripts/desktop-key.sh" --status
 ```
 
-Where these pages say `herdr-dictate`, that is `"$root/target/release/herdr-dictate"`.
+Where these pages say `herdr-dictate`, that is `"$root/target/release/herdr-dictate"`. Once Herdr has run the plugin,
+`~/.local/state/herdr/plugins/abhishekrana.dictate/herdr-dictate` is a link to the same binary that stays put through
+updates, as the [status chip](usage.md#status-chip) uses it.
 
 ## Updating
 

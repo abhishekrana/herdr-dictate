@@ -79,6 +79,10 @@ that state file and signals the first. Nothing is a daemon; the only long-lived 
   path, and as a live dictation starts, whose chunks wait for it; either way two copies never load at once.
   Unreachable is never an error: that press transcribes in-process. The socket is bound only once the
   engine is ready, so connectability *is* readiness. Length-prefixed binary wire format, separate from Herdr's JSON.
+- `link` — `herdr-dictate` in the state directory, a symlink to the binary Herdr last ran. Herdr installs each version
+  into its own directory, so anything outside Herdr that runs the binary, the tab bar chip above all, names the link.
+  Every run Herdr starts, and every run of a binary in Herdr's plugin directory, repoints it; a checkout build run by
+  hand leaves it alone.
 - `ipc` — Herdr's socket API, one JSON object per line over `HERDR_SOCKET_PATH`. Spoken to directly rather than by
   spawning `herdr`, keeping process spawns off the delivery path. Errors carry Herdr's own codes.
 - `machine` — the saved SSH machine the sidebar has selected, read from `herdr machine list --json`, whose `selected`
