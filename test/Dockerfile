@@ -12,7 +12,7 @@ RUN apt-get update \
 WORKDIR /src
 
 COPY scripts/install-deps.sh scripts/
-RUN scripts/install-deps.sh && rm -rf /var/lib/apt/lists/*
+RUN SKIP_GPU_DRIVER=1 scripts/install-deps.sh && rm -rf /var/lib/apt/lists/*
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --no-modify-path --profile minimal
