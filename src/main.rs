@@ -41,12 +41,13 @@ enum Command {
         #[arg(long)]
         submit: bool,
     },
-    /// Show the keybindings this plugin needs, and offer to write them.
+    /// Bind the keys this plugin needs, asking first; fetch the model; then run
+    /// doctor. Exits non-zero when doctor fails.
     Setup {
-        /// Write without asking.
+        /// Write the bindings without asking.
         #[arg(long, conflicts_with = "print")]
         apply: bool,
-        /// Show the bindings and write nothing.
+        /// Show the bindings, and change and fetch nothing.
         #[arg(long)]
         print: bool,
     },
@@ -119,7 +120,15 @@ fn run() -> Result<ExitCode> {
             };
             let path = config::config_path()?;
             setup::run(mode, &path, &mut std::io::stdout()).context("writing the keybindings")?;
-            Ok(ExitCode::SUCCESS)
+            if mode == setup::Mode::Print {
+                return Ok(ExitCode::SUCCESS);
+            }
+            // The model is the other thing a first dictation would wait for, and
+            // doctor says whether the rest - the microphone, the GPU - is in place.
+            println!("\nmodel");
+            fetch()?;
+            println!();
+            Ok(run_doctor())
         }
         Command::Record { out, seconds } => record(&out, seconds).map(|()| ExitCode::SUCCESS),
         Command::Transcribe { file } => transcribe(&file).map(|()| ExitCode::SUCCESS),

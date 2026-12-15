@@ -44,9 +44,10 @@ contexts = ["workspace"]
 command = ["./target/release/herdr-dictate", "doctor"]
 
 # A pane, not an action: setup asks before writing and needs a terminal.
+# It also fetches the model and ends with doctor's report.
 [[panes]]
 id = "setup"
 title = "Dictate: setup"
-description = "Show the keybindings this plugin needs, and offer to write them"
+description = "Bind the keys, fetch the model, and check everything"
 placement = "split"
 command = ["./target/release/herdr-dictate", "setup"]
