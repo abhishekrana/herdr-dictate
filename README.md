@@ -38,6 +38,9 @@ so comments survive.
 
 Installing downloads a prebuilt binary when one fits this machine, and compiles otherwise.
 
+`herdr plugin update abhishekrana.dictate` moves to the latest release (Herdr 0.9.4 or later). A
+running model server keeps the old binary until it idles out.
+
 ### Requirements for compiling
 
 `scripts/install-deps.sh` installs these on Debian and Ubuntu.

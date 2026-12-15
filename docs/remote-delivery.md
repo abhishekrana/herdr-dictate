@@ -11,10 +11,11 @@ words land locally. Selecting a machine retargets nothing: the local server's fo
 
 ## Why not in-band
 
-Verified against Herdr 0.9.0:
+Verified against Herdr 0.9.0, and again against 0.9.5:
 
-- The socket API is single-server. Nothing in its schema addresses another machine, and no command takes a machine
-  flag. Pane ids are meaningful only to the server that issued them.
+- The socket API is single-server. Nothing in its schema addresses another machine. Pane ids are meaningful only to
+  the server that issued them. Since 0.9.1 the CLI can forward a command to a saved machine; see
+  [Herdr's machine forwarding](#herdrs-machine-forwarding).
 - Herdr does not copy plugins or executables onto SSH hosts. Plugins advertised by the selected server run there,
   which for dictation is the machine without a microphone.
 - There is no client-side input injection. The input routing that follows selection is the terminal path, which has
@@ -37,6 +38,18 @@ Measured against a host at 22.8 ms round-trip; the local socket is today's basel
 
 The first two are impossible rather than slow. The remote spawn is not the cost - driving the remote CLI measured
 61.6 ms against 61.4 ms for a bare remote `true` - so the overhead is SSH exec channel setup.
+
+### Herdr's machine forwarding
+
+Herdr 0.9.1 added `herdr --machine <label-or-id> <command>`, which sends one API request to a saved machine's
+session over SSH. It handles what this design does by hand - the remote binary's path, the session name, the SSH
+options - but it does not replace that design, for three reasons:
+
+- **Latency.** Measured on Herdr 0.9.5 against a host where a multiplexed `ssh host true` takes 10 ms, each of
+  three forwarded calls in a row took 300 ms.
+- **One request per call.** Checking the pane's occupant and delivering become two calls, about 600 ms, with a gap
+  between them in which the agent can exit. The SSH script does both in one invocation.
+- **API only.** It cannot write `remote.json` on the host, which the remote indicator needs.
 
 ## Decision
 
