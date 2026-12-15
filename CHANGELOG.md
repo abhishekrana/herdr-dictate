@@ -3,6 +3,37 @@
 Notable changes, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) spirit and versioned with
 [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-15
+
+### Added
+
+- Bind a desktop-wide key to dictation, opt-in (cd88057)
+- **setup**: Fetch the model and run doctor after binding the keys (aff2a7e)
+- **doctor**: Say whether the model runs on the GPU (f412bca)
+- Fetch the model ahead of the first dictation, and report it in doctor (1cb950e)
+
+### Build
+
+- Install the GPU driver with the build deps, and say which build was installed (efd9b91)
+- **deps**: Bump lockfile past RUSTSEC-2026-0381, 0382, 0486, 0649, 0650, 0659 (42059b1)
+
+### Documentation
+
+- Say where the build choice shows, and which doctor warnings an agent can expect (1c5c80c)
+- Match the guides, the skill and the design notes to the code (41fb00a)
+- Point an agent at the install skill by its raw URL (6bd9e01)
+- A short README, with the details in linked guides (b14db3b)
+- The skill runs the plugin's own commands, preferring the GPU build (014323a)
+- An Agent Skill that installs, updates and troubleshoots the plugin (ff7b7c0)
+- Note plugin update, and why remote delivery keeps its own ssh path (e620c2b)
+
+### Fixed
+
+- **install**: Keep only a release build that runs here, and let a release be proved first (9221ad0)
+- Refuse to install on macOS and Windows, saying why (656fcf3)
+- **release**: Build the release binary for x86-64-v3, not the runner's CPU (119d7f3)
+- **model**: Cache models in the plugin's state directory outside Herdr too (a7747ef)
+
 ## [0.5.0] - 2026-10-17
 
 ### Added
