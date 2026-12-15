@@ -9,7 +9,7 @@ use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
 use herdr_dictate::{
     capture, config, context::Context, doctor, engine, indicator::Indicator, ipc::Client, live,
-    server, session, session::MachineRef, session::Phase, session::Session, settings::Settings,
+    model, server, session, session::MachineRef, session::Phase, session::Session, settings::Settings,
     setup, sink, sink::Delivery, sink::Sink, watch,
 };
 
@@ -60,6 +60,9 @@ enum Command {
     },
     /// Transcribe a 16 kHz mono WAV file.
     Transcribe { file: std::path::PathBuf },
+    /// Download and verify the configured model, unless it is on disk already,
+    /// so the first dictation does not wait for it. Prints its path.
+    Fetch,
     /// Hold the model resident, serving transcriptions until idle.
     Serve,
     /// Stop a running model server.
@@ -120,6 +123,7 @@ fn run() -> Result<ExitCode> {
         }
         Command::Record { out, seconds } => record(&out, seconds).map(|()| ExitCode::SUCCESS),
         Command::Transcribe { file } => transcribe(&file).map(|()| ExitCode::SUCCESS),
+        Command::Fetch => fetch().map(|()| ExitCode::SUCCESS),
         Command::Serve => {
             let settings = Settings::load().context("reading the plugin config")?;
             server::serve(&settings).context("serving")?;
@@ -545,6 +549,18 @@ fn record(out: &std::path::Path, seconds: u64) -> Result<()> {
         recording.stopped_by,
         out.display()
     );
+    Ok(())
+}
+
+fn fetch() -> Result<()> {
+    let settings = Settings::load().context("reading the plugin config")?;
+    let source = settings
+        .engine
+        .model
+        .resolve(&model::cache_dir().context("locating the model cache")?)
+        .context("resolving [engine.model]")?;
+    let path = model::ensure(&source, &mut std::io::stderr()).context("fetching the model")?;
+    println!("{}", path.display());
     Ok(())
 }
 

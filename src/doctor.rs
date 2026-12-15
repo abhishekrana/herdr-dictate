@@ -10,6 +10,7 @@ use crate::audio::{SilenceConfig, typical_level};
 use crate::context::Context;
 use crate::ipc::Client;
 use crate::settings::Settings;
+use crate::model::{self, Source};
 use crate::{PLUGIN_ID, capture, config, live, server};
 
 /// The entry to add to Herdr's own config, naming this binary by its real path:
@@ -77,6 +78,7 @@ pub fn run() -> Vec<Check> {
         focused_pane(),
         input_device(),
         input_level(),
+        model_file(),
         model_server(),
         live_typing(),
         config_file(),
@@ -398,6 +400,37 @@ fn input_level() -> Check {
     }
 }
 
+/// Whether the configured model is on disk. Absent is a warning: the first
+/// dictation downloads it, and only waits longer for it.
+fn model_file() -> Check {
+    let settings = match Settings::load() {
+        Ok(settings) => settings,
+        Err(err) => return fail("model.file", err.to_string(), "Fix the plugin's config.toml."),
+    };
+    model_file_check(model::cache_dir().and_then(|dir| settings.engine.model.resolve(&dir)))
+}
+
+fn model_file_check(source: crate::Result<Source>) -> Check {
+    let name = "model.file";
+    match source {
+        Err(err) => fail(name, err.to_string(), "Fix [engine.model] in the plugin's config.toml."),
+        Ok(Source::Local(path)) if path.exists() => ok(name, path.display().to_string()),
+        Ok(Source::Local(path)) => fail(
+            name,
+            format!("{} does not exist", path.display()),
+            "Point [engine.model] path at a model file.",
+        ),
+        Ok(Source::Download { cached_as, .. }) if cached_as.exists() => {
+            ok(name, cached_as.display().to_string())
+        }
+        Ok(Source::Download { url, .. }) => warn(
+            name,
+            format!("not downloaded yet ({url})"),
+            "Run `herdr-dictate fetch`, or the first dictation downloads it.",
+        ),
+    }
+}
+
 /// Whether the model is resident. Absent only means the next dictation pays
 /// the load itself.
 fn model_server() -> Check {
@@ -507,6 +540,37 @@ fn writable(dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn download(cached_as: &Path) -> crate::Result<Source> {
+        Ok(Source::Download {
+            url: "https://example.com/m.gguf".into(),
+            sha256: "00".into(),
+            cached_as: cached_as.to_path_buf(),
+        })
+    }
+
+    #[test]
+    fn a_model_not_yet_downloaded_warns_and_names_fetch() {
+        let dir = tempfile::tempdir().unwrap();
+        let check = model_file_check(download(&dir.path().join("m.gguf")));
+        assert_eq!(check.status, Status::Warn);
+        assert!(check.remedy.contains("herdr-dictate fetch"));
+    }
+
+    #[test]
+    fn a_downloaded_model_passes() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("m.gguf");
+        std::fs::write(&file, b"").unwrap();
+        assert_eq!(model_file_check(download(&file)).status, Status::Ok);
+    }
+
+    #[test]
+    fn a_missing_local_model_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let check = model_file_check(Ok(Source::Local(dir.path().join("absent.gguf"))));
+        assert_eq!(check.status, Status::Fail);
+    }
 
     #[test]
     fn the_worst_status_wins() {

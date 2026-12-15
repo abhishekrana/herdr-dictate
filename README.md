@@ -62,7 +62,7 @@ try it.
 
 Press the key, speak, then press it again. Or just stop talking - a couple of seconds of silence
 ends the recording on its own. The first dictation downloads the model, so it takes noticeably
-longer than every one after it.
+longer than every one after it; `herdr-dictate fetch` downloads it ahead of time.
 
 The words are typed while you speak. Each time you pause for most of a second after five seconds
 or more of speech, what you said so far is transcribed and typed, so when you stop only the last

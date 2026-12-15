@@ -34,10 +34,10 @@ Vulkan build serves AMD, Intel and NVIDIA; it needs `spirv-headers` as well as t
 transcribe.cpp, which it does not reach. `scripts/check.sh` builds for the CPU only; the Docker step and
 `release.yml` build `--features vulkan`.
 
-`doctor`, `record --out FILE`, `transcribe FILE` (16 kHz mono WAV), `setup --print` and `watch` run outside Herdr;
-`toggle` and `deliver` need a live socket. `HERDR_DICTATE_LOG=debug` raises the level; all logging goes to stderr, which Herdr
-captures into `herdr plugin log list --plugin abhishekrana.dictate`; the model server writes `server.log` in the state
-directory. Info level never carries a transcript: lines name lengths, levels and outcomes.
+`doctor`, `fetch`, `record --out FILE`, `transcribe FILE` (16 kHz mono WAV), `setup --print` and `watch` run outside
+Herdr; `toggle` and `deliver` need a live socket. `HERDR_DICTATE_LOG=debug` raises the level; all logging goes to
+stderr, which Herdr captures into `herdr plugin log list --plugin abhishekrana.dictate`; the model server writes
+`server.log` in the state directory. Info level never carries a transcript: lines name lengths, levels and outcomes.
 
 ## Architecture
 
@@ -72,7 +72,8 @@ daemon; the only long-lived process is the optional model server.
   to warnings by default. `threads = 0` leaves the count to transcribe.cpp (at most 8): one per core oversubscribes a
   busy machine and quadrupled the wait when measured.
 - `model` — a model is named three ways (`name` / `path` / `url` + `sha256`), so an unknown model needs no code
-  change. Downloads land in `.part` and are renamed only after the digest matches.
+  change. Downloads land in `.part` and are renamed only after the digest matches, under `models/` in the plugin's
+  state directory, so `fetch` from a shell fills the cache a dictation reads.
 - `server` — holds the engine resident between presses. Spawned lazily: **after** delivering on the whole-recording
   path, and as a live dictation starts, whose chunks wait for it; either way two copies never load at once.
   Unreachable is never an error: that press transcribes in-process. The socket is bound only once the
