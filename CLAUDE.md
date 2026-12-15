@@ -133,7 +133,9 @@ config location. The model server's socket and the watchers' live under `XDG_RUN
 - **Herdr colours nothing for a plugin.** A tab bar segment is text with no style, and the API exposes no colour
   anywhere, so the chip always takes the tab bar's own colour.
 
-`assets/` holds what the README embeds and `.github/` what GitHub reads; the tooling that produces
+`skills/herdr-dictate/` is the Agent Skill a coding agent follows to install, update and troubleshoot the plugin; its
+commands are the user-facing CLI, so a renamed subcommand or flag is changed there too. `assets/` holds what the
+README embeds and `.github/` what GitHub reads; the tooling that produces
 both lives in `scripts/demo/`, which rebuilds `assets/demo.gif` and `.github/social-preview.png`
 from nothing in one command.
 

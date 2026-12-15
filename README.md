@@ -38,6 +38,15 @@ so comments survive.
 
 Installing downloads a prebuilt binary when one fits this machine, and compiles otherwise.
 
+A coding agent can do all of this: ask it to install the Herdr plugin `abhishekrana/herdr-dictate`. Agents follow
+[`skills/herdr-dictate/SKILL.md`](skills/herdr-dictate/SKILL.md), which installs the plugin, binds the keys, fetches
+the model and runs `doctor`, and asks before it writes Herdr's config or runs anything with `sudo`. To keep that skill
+for later updates and fixes:
+
+```sh
+npx skills add abhishekrana/herdr-dictate --skill herdr-dictate -g
+```
+
 `herdr plugin update abhishekrana.dictate` moves to the latest release (Herdr 0.9.4 or later). A
 running model server keeps the old binary until it idles out.
 
