@@ -1,8 +1,11 @@
 name: release
 
+# A tag builds, checks and publishes. Run by hand from any branch, it builds and
+# checks the same binary and publishes nothing, so a release is proved first.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -49,18 +52,23 @@ jobs:
             -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_FMA=ON -DGGML_F16C=ON
             -DGGML_AVX_VNNI=OFF -DGGML_AVX512=OFF
 
+      # Each check reads a file rather than a pipe, so a tool that fails fails
+      # the step instead of handing grep nothing to find.
       - name: Check runtime libraries
         run: |
-          ldd target/release/herdr-dictate
-          ! ldd target/release/herdr-dictate | grep -i blas
+          ldd target/release/herdr-dictate > libs.txt
+          cat libs.txt
+          if grep -qi blas libs.txt; then exit 1; fi
 
-      # Proves the x86-64-v3 pin held: any AVX-512 instruction would stop the
-      # binary on most desktop CPUs.
+      # Proves the x86-64-v3 pin held: any AVX-512 instruction, which uses zmm
+      # or mask registers, would stop the binary on most desktop CPUs.
       - name: Check instruction set
         run: |
-          ! objdump -d --no-show-raw-insn target/release/herdr-dictate | grep -q '%zmm'
+          objdump -d --no-show-raw-insn target/release/herdr-dictate > asm.txt
+          if grep -qE '%zmm|%k[1-7]' asm.txt; then exit 1; fi
 
       - name: Package
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           version="${GITHUB_REF_NAME#v}"
           name="herdr-dictate-${version}-x86_64-unknown-linux-gnu"
@@ -70,6 +78,7 @@ jobs:
           (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
 
       - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           . scripts/versions.env
           cargo install git-cliff --locked --version "$GIT_CLIFF_VERSION"
@@ -79,10 +88,12 @@ jobs:
       # Binds the artifact to this workflow, commit and repository, verifiable
       # with `gh attestation verify`.
       - uses: actions/attest-build-provenance@v4
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           subject-path: dist/*.tar.gz
 
       - uses: softprops/action-gh-release@v3
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           body_path: NOTES.md
           files: |

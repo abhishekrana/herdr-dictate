@@ -30,17 +30,6 @@ base=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
 # Entries this script owns; anything else in the list is the user's.
 prefix=$base/abhishekrana-dictate-
 
-# A desktop shortcut does not run with a login shell's PATH, so herdr is named
-# by its full path.
-herdr=${HERDR_BIN_PATH:-$(command -v herdr || true)}
-case "$herdr" in
-/*) ;;
-*)
-    echo "herdr is not on PATH; set HERDR_BIN_PATH to its full path" >&2
-    exit 1
-    ;;
-esac
-
 gnome() {
     command -v gsettings >/dev/null 2>&1 &&
         gsettings list-keys "$schema" >/dev/null 2>&1 &&
@@ -90,8 +79,9 @@ remove() {
     set_paths $keep
 }
 
-# Waits for the dictation the key starts. The phase is read from the plugin's
-# own watch stream, so this proves the whole path: desktop, herdr, plugin.
+# Waits for the dictation the key starts, read from the plugin's own watch
+# stream, so a pass means the desktop, herdr and the plugin all took the press.
+# Any dictation starting in that window counts, so nothing else should start one.
 test_press() {
     echo "press the key now; waiting 30 seconds"
     if timeout 30 "$bin" watch | grep -q -m1 '"phase":"recording"'; then
@@ -132,6 +122,17 @@ for key in "$@"; do
     if [ "$key" = copilot ]; then keys="$keys $copilot"; else keys="$keys $key"; fi
 done
 keys=${keys# }
+
+# A desktop shortcut does not run with a login shell's PATH, so herdr is named
+# by its full path.
+herdr=${HERDR_BIN_PATH:-$(command -v herdr || true)}
+case "$herdr" in
+/*) ;;
+*)
+    echo "herdr is not on PATH; set HERDR_BIN_PATH to its full path" >&2
+    exit 1
+    ;;
+esac
 command="$herdr plugin action invoke $plugin.$action"
 
 if ! gnome; then
