@@ -3,6 +3,16 @@
 Notable changes, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) spirit and versioned with
 [SemVer](https://semver.org/).
 
+## [0.6.1] - 2026-12-15
+
+### Build
+
+- Retry apt downloads in install-deps.sh (c6c7110)
+
+### Fixed
+
+- Keep the tab bar chip working through plugin updates (e5767da)
+
 ## [0.6.0] - 2026-12-15
 
 ### Added
