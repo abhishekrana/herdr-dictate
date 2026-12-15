@@ -11,8 +11,11 @@ herdr-dictate runs on Linux with Herdr 0.9.0 or later. On macOS and Windows the 
 
 ## With a coding agent
 
-Ask the agent to install the Herdr plugin `abhishekrana/herdr-dictate`. It follows
-[`skills/herdr-dictate/SKILL.md`](../skills/herdr-dictate/SKILL.md): it installs the plugin, binds the keys, fetches
+Give the agent the skill's address, so it reads the steps rather than guessing them:
+
+> Install herdr-dictate by following https://raw.githubusercontent.com/abhishekrana/herdr-dictate/main/skills/herdr-dictate/SKILL.md
+
+It follows [`skills/herdr-dictate/SKILL.md`](../skills/herdr-dictate/SKILL.md): it installs the plugin, binds the keys, fetches
 the model, and works through `doctor`'s report until the model runs on your GPU. It asks before it writes Herdr's
 config or runs anything with `sudo`, and offers a [desktop key](usage.md#desktop-key) only if you want one.
 

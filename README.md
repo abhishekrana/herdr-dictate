@@ -23,9 +23,9 @@ typed where you were looking, a sentence or two at a time while you speak.
 
 Ask your coding agent:
 
-> Install the Herdr plugin abhishekrana/herdr-dictate
+> Install herdr-dictate by following https://raw.githubusercontent.com/abhishekrana/herdr-dictate/main/skills/herdr-dictate/SKILL.md
 
-It follows [the install skill](skills/herdr-dictate/SKILL.md), picks the fastest build your machine runs, and asks
+It reads [the install skill](skills/herdr-dictate/SKILL.md), picks the fastest build your machine runs, and asks
 before it changes your config or uses `sudo`. Or by hand:
 
 ```sh
