@@ -79,6 +79,7 @@ pub fn run() -> Vec<Check> {
         input_device(),
         input_level(),
         model_file(),
+        engine_device(),
         model_server(),
         live_typing(),
         config_file(),
@@ -441,6 +442,83 @@ fn model_file_check(source: crate::Result<Source>) -> Check {
     }
 }
 
+/// The vendors of the GPUs the kernel sees, by PCI vendor id, whether or not a
+/// driver lets anything compute on them.
+fn gpus_present() -> Vec<&'static str> {
+    let mut vendors: Vec<&'static str> = std::fs::read_dir("/sys/class/drm")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| std::fs::read_to_string(entry.path().join("device/vendor")).ok())
+        .filter_map(|id| gpu_vendor(id.trim()))
+        .collect();
+    vendors.sort_unstable();
+    vendors.dedup();
+    vendors
+}
+
+fn gpu_vendor(pci_id: &str) -> Option<&'static str> {
+    match pci_id {
+        "0x1002" => Some("AMD"),
+        "0x8086" => Some("Intel"),
+        "0x10de" => Some("NVIDIA"),
+        _ => None,
+    }
+}
+
+/// Where the model runs. The GPU is several times faster than the CPU, so a GPU
+/// the machine has but the model cannot use is a warning, with the fix.
+fn engine_device() -> Check {
+    let gpus: Vec<String> = transcribe_cpp::devices()
+        .into_iter()
+        .filter(|d| {
+            matches!(
+                d.device_type,
+                transcribe_cpp::DeviceType::Gpu | transcribe_cpp::DeviceType::Igpu
+            )
+        })
+        .map(|d| d.description)
+        .collect();
+    device_check(
+        &gpus,
+        &gpus_present(),
+        cfg!(any(
+            feature = "vulkan",
+            feature = "cuda",
+            feature = "rocm",
+            feature = "metal"
+        )),
+    )
+}
+
+fn device_check(usable: &[String], present: &[&str], gpu_build: bool) -> Check {
+    let name = "engine.device";
+    if let Some(first) = usable.first() {
+        return ok(name, format!("GPU: {first}"));
+    }
+    let Some(vendor) = present.first() else {
+        return ok(name, "CPU: no GPU found");
+    };
+    if !gpu_build {
+        return warn(
+            name,
+            format!("CPU: this build has no GPU support, and the {vendor} GPU sits unused"),
+            "Install the Vulkan build dependencies (scripts/install-deps.sh on Debian and Ubuntu), then \
+             reinstall the plugin.",
+        );
+    }
+    let driver = if *vendor == "NVIDIA" {
+        "the NVIDIA driver"
+    } else {
+        "Mesa's Vulkan driver (mesa-vulkan-drivers on Debian and Ubuntu)"
+    };
+    warn(
+        name,
+        format!("CPU: no Vulkan driver for the {vendor} GPU"),
+        format!("Install {driver}, then run `herdr-dictate serve-stop`."),
+    )
+}
+
 /// Whether the model is resident. Absent only means the next dictation pays
 /// the load itself.
 fn model_server() -> Check {
@@ -557,6 +635,40 @@ mod tests {
             sha256: "00".into(),
             cached_as: cached_as.to_path_buf(),
         })
+    }
+
+    #[test]
+    fn a_usable_gpu_is_named() {
+        let check = device_check(&["AMD Radeon 860M".into()], &["AMD"], true);
+        assert_eq!(check.status, Status::Ok);
+        assert!(check.detail.contains("AMD Radeon 860M"));
+    }
+
+    #[test]
+    fn no_gpu_at_all_is_fine_on_the_cpu() {
+        assert_eq!(device_check(&[], &[], true).status, Status::Ok);
+    }
+
+    #[test]
+    fn a_gpu_without_a_driver_names_the_driver() {
+        let check = device_check(&[], &["AMD"], true);
+        assert_eq!(check.status, Status::Warn);
+        assert!(check.remedy.contains("mesa-vulkan-drivers"));
+        let check = device_check(&[], &["NVIDIA"], true);
+        assert!(check.remedy.contains("NVIDIA driver"));
+    }
+
+    #[test]
+    fn a_cpu_only_build_on_a_gpu_machine_says_to_rebuild() {
+        let check = device_check(&[], &["Intel"], false);
+        assert_eq!(check.status, Status::Warn);
+        assert!(check.remedy.contains("reinstall"));
+    }
+
+    #[test]
+    fn only_display_vendors_count_as_gpus() {
+        assert_eq!(gpu_vendor("0x1002"), Some("AMD"));
+        assert_eq!(gpu_vendor("0x1af4"), None);
     }
 
     #[test]
