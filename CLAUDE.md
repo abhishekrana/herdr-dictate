@@ -26,6 +26,7 @@ the manifests change.
 ```sh
 scripts/install-deps.sh        # build deps, and Mesa's Vulkan driver on an AMD or Intel GPU; Debian/Ubuntu
 scripts/install-dev-tools.sh   # cargo-deny, git-cliff, MSRV toolchain; pinned in scripts/versions.env
+scripts/desktop-key.sh         # bind a desktop-wide key to dictation, GNOME; the binary never touches the desktop
 ```
 
 Acceleration features (`vulkan`, `cuda`, `metal`, `rocm`) are mutually exclusive — never `--all-features`. One

@@ -97,14 +97,33 @@ dictation already running keeps the mode it began in.
 | `toggle-chunking` | turn live typing off or on; a toast says which         |
 | `doctor`          | check every dependency and say what to do about it     |
 
-Any desktop shortcut can start a dictation, whether or not Herdr has focus - bind this command:
+### Desktop key
+
+A desktop-wide key starts and stops a dictation whichever window has focus, and submits the words once they land.
+`scripts/desktop-key.sh`, in the plugin's directory (`herdr plugin list --plugin abhishekrana.dictate` shows it),
+binds one on GNOME. Nothing is bound until you name the key: `copilot` for the Copilot key, or any key in GNOME's
+notation:
 
 ```sh
-herdr plugin action invoke abhishekrana.dictate.toggle-send
+scripts/desktop-key.sh copilot       # the Copilot key
+scripts/desktop-key.sh Pause         # any other key
+scripts/desktop-key.sh --test        # press the key within 30 seconds: says whether it arrived
+scripts/desktop-key.sh --status      # what is bound
+scripts/desktop-key.sh --remove      # undo
 ```
 
-On GNOME that is Settings → Keyboard → Custom Shortcuts. A single key works, a bare modifier
-included. Name `herdr` by its full path: a shortcut does not run with a login shell's `PATH`.
+The Copilot key sends Shift+Super+F23, which older keyboard data names `XF86TouchpadOff` and newer names `F23`; both
+are bound, so whichever this system produces fires. A key another shortcut already holds is refused, unless that
+shortcut already runs dictation. `--toggle` binds
+the action that does not press Enter.
+
+On another desktop the script writes nothing and prints the command to bind there:
+
+```sh
+/full/path/to/herdr plugin action invoke abhishekrana.dictate.toggle-send
+```
+
+Name `herdr` by its full path: a shortcut does not run with a login shell's `PATH`.
 
 ### Status chip
 

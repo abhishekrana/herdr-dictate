@@ -28,7 +28,8 @@ Copy this checklist and work through it in order:
 - [ ] 2. Install the plugin
 - [ ] 3. Set up: keys, model, checks (asks the user)
 - [ ] 4. Apply doctor's remedies until the model runs on the GPU
-- [ ] 5. Hand over
+- [ ] 5. Desktop key, optional (asks the user)
+- [ ] 6. Hand over
 ```
 
 **1. Preconditions.** Stop at the first that fails and tell the user why.
@@ -99,8 +100,36 @@ From an agent's shell these warnings are expected and need nothing:
 - `model.server`: `not running`. The model server starts with the first dictation.
 - `config.bindings`, after the user declined the bindings in step 3.
 
-**5. Hand over.** An agent cannot speak into the microphone, so the user makes the first dictation: tell them the keys
-from step 3, and that a couple of seconds of silence also ends a recording.
+**5. Desktop key.** Herdr's keys work only while Herdr has focus. A desktop-wide key starts and stops a dictation from
+any window, and submits the words once they land. It changes the desktop's settings, so it is opt-in: ask whether the
+user wants one and which key, and bind nothing without both answers. `copilot` names the Copilot key; any other key is
+in GNOME's notation, alone or with modifiers: `F9`, `Pause`, `'<Super>d'`. With their key:
+
+```sh
+dk="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/scripts/desktop-key.sh"
+sh "$dk" copilot    # or the key they named: sh "$dk" F9
+```
+
+- Exit 0: bound, or that key already runs dictation through an existing shortcut, which the output names.
+- Exit 1: another shortcut holds that key, and the output names it. Ask for another key; leave the user's shortcut
+  alone unless they ask to remove it.
+- Exit 2: the desktop is not GNOME and nothing was written. Give the user the printed command to bind in their
+  desktop's keyboard settings, and run the test once they say it is bound.
+
+Then prove the key works. `--test` watches only from the moment it starts, so tell the user first: "When the test
+starts, press the key within 30 seconds and stay silent." Then run:
+
+```sh
+dk="$(herdr plugin list --json --plugin abhishekrana.dictate | grep -o '"plugin_root":"[^"]*"' | cut -d'"' -f4)/scripts/desktop-key.sh"
+sh "$dk" --test
+```
+
+On exit 0, tell them to press the key again to stop; silence types nothing. On exit 1 the desktop does not deliver that
+key under that name: ask for another key, which replaces this one, or have the user capture one in Settings > Keyboard
+> Custom Shortcuts and tell you its name. `sh "$dk" --status` shows what is bound, and `sh "$dk" --remove` undoes it.
+
+**6. Hand over.** An agent cannot speak into the microphone, so the user makes the first dictation: tell them the keys
+from steps 3 and 5, and that a couple of seconds of silence also ends a recording.
 
 ## Update
 
