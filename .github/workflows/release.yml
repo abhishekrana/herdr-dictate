@@ -35,15 +35,30 @@ jobs:
       # The GPU build runs on the CPU when no GPU is present, so one artifact
       # serves both. It needs libvulkan1 at runtime, and nothing else a user
       # might lack: OpenBLAS is kept out even when the runner has it.
+      #
+      # ggml compiles for the building CPU by default, and the runner's has
+      # AVX-512, which most desktop CPUs lack. The CPU code is pinned to
+      # x86-64-v3 instead (Haswell and Zen onwards); fetch-or-build.sh
+      # compiles on anything older.
       - name: Build
         run: cargo build --release --locked --features vulkan
         env:
-          TRANSCRIBE_CMAKE_ARGS: -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+          TRANSCRIBE_CMAKE_ARGS: >-
+            -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+            -DGGML_NATIVE=OFF
+            -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_BMI2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+            -DGGML_AVX_VNNI=OFF -DGGML_AVX512=OFF
 
       - name: Check runtime libraries
         run: |
           ldd target/release/herdr-dictate
           ! ldd target/release/herdr-dictate | grep -i blas
+
+      # Proves the x86-64-v3 pin held: any AVX-512 instruction would stop the
+      # binary on most desktop CPUs.
+      - name: Check instruction set
+        run: |
+          ! objdump -d --no-show-raw-insn target/release/herdr-dictate | grep -q '%zmm'
 
       - name: Package
         run: |

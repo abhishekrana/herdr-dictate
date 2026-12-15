@@ -33,6 +33,12 @@ command -v sha256sum >/dev/null 2>&1 || build
 # while a source build runs anywhere.
 ldconfig -p 2>/dev/null | grep -q 'libvulkan\.so\.1' || build
 
+# The release build's CPU code assumes x86-64-v3, which release.yml pins; an
+# older CPU would stop on an illegal instruction, so it compiles for itself.
+for flag in avx2 fma f16c bmi2; do
+    grep -qw "$flag" /proc/cpuinfo 2>/dev/null || build
+done
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
