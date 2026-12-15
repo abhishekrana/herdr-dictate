@@ -9,8 +9,8 @@ use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
 use herdr_dictate::{
     capture, config, context::Context, doctor, engine, indicator::Indicator, ipc::Client, live,
-    model, server, session, session::MachineRef, session::Phase, session::Session, settings::Settings,
-    setup, sink, sink::Delivery, sink::Sink, watch,
+    model, server, session, session::MachineRef, session::Phase, session::Session,
+    settings::Settings, setup, sink, sink::Delivery, sink::Sink, watch,
 };
 
 #[derive(Parser)]

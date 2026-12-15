@@ -9,8 +9,8 @@ use std::time::Duration;
 use crate::audio::{SilenceConfig, typical_level};
 use crate::context::Context;
 use crate::ipc::Client;
-use crate::settings::Settings;
 use crate::model::{self, Source};
+use crate::settings::Settings;
 use crate::{PLUGIN_ID, capture, config, live, server};
 
 /// The entry to add to Herdr's own config, naming this binary by its real path:
@@ -405,7 +405,13 @@ fn input_level() -> Check {
 fn model_file() -> Check {
     let settings = match Settings::load() {
         Ok(settings) => settings,
-        Err(err) => return fail("model.file", err.to_string(), "Fix the plugin's config.toml."),
+        Err(err) => {
+            return fail(
+                "model.file",
+                err.to_string(),
+                "Fix the plugin's config.toml.",
+            );
+        }
     };
     model_file_check(model::cache_dir().and_then(|dir| settings.engine.model.resolve(&dir)))
 }
@@ -413,7 +419,11 @@ fn model_file() -> Check {
 fn model_file_check(source: crate::Result<Source>) -> Check {
     let name = "model.file";
     match source {
-        Err(err) => fail(name, err.to_string(), "Fix [engine.model] in the plugin's config.toml."),
+        Err(err) => fail(
+            name,
+            err.to_string(),
+            "Fix [engine.model] in the plugin's config.toml.",
+        ),
         Ok(Source::Local(path)) if path.exists() => ok(name, path.display().to_string()),
         Ok(Source::Local(path)) => fail(
             name,
