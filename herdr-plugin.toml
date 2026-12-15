@@ -10,6 +10,17 @@ platforms = ["linux"]
 [[build]]
 command = ["scripts/fetch-or-build.sh"]
 
+# Herdr installs a plugin on any system and skips the build commands meant for
+# others, so an install on macOS or Windows would succeed and every key would
+# then fail. A build that fails there stops the install and says why.
+[[build]]
+platforms = ["macos"]
+command = ["sh", "-c", "echo 'herdr-dictate runs on Linux only for now: it does not support macOS yet.' >&2; exit 1"]
+
+[[build]]
+platforms = ["windows"]
+command = ["cmd", "/c", "echo herdr-dictate runs on Linux only for now: it does not support Windows yet. 1>&2 & exit /b 1"]
+
 [[actions]]
 id = "toggle"
 title = "Dictate: toggle"
