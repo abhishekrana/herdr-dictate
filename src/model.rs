@@ -216,15 +216,11 @@ pub fn sha256_file(path: &Path) -> Result<String> {
         .collect())
 }
 
-/// Where downloaded models live.
+/// Where downloaded models live: `models` in the plugin's state directory, which
+/// resolves to the same place whether or not Herdr started this process, so a
+/// model fetched from a shell is the one a dictation loads.
 pub fn cache_dir() -> Result<PathBuf> {
-    if let Some(dir) = std::env::var_os("HERDR_PLUGIN_STATE_DIR").filter(|v| !v.is_empty()) {
-        return Ok(PathBuf::from(dir).join("models"));
-    }
-    let home = std::env::var_os("HOME")
-        .filter(|v| !v.is_empty())
-        .ok_or_else(|| std::io::Error::other("HOME is unset"))?;
-    Ok(PathBuf::from(home).join(".cache/herdr-dictate/models"))
+    Ok(crate::session::state_dir()?.join("models"))
 }
 
 #[cfg(test)]
